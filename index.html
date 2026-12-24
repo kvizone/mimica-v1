@@ -41,19 +41,6 @@
 
         h1, h2, h3 { font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
 
-        .tactical-top-bar {
-            padding: 1rem; display: flex; justify-content: space-between; align-items: center;
-            border-bottom: var(--border-hud); font-size: 0.75rem; color: var(--text-muted); background: #000;
-        }
-
-        .tactical-top-bar span.active { color: var(--accent-cyan); }
-        .tactical-top-bar span.error { color: var(--danger-red); }
-
-        #btn-mute {
-            background: none; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; transition: color 0.2s;
-        }
-        #btn-mute:hover { color: var(--accent-cyan); }
-
         /* Tela de Boot (Para liberar o Áudio) */
         #screen-boot {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-base);
@@ -236,16 +223,6 @@
         <button class="btn-primary" style="width: auto; padding: 1rem 2rem;" onclick="bootSystem()">CONECTAR</button>
     </div>
 
-    <div class="tactical-top-bar" id="top-bar">
-        <div>> TACTICAL_OS_V2.5</div>
-        <div style="display: flex; gap: 1rem; align-items: center;">
-            <button id="btn-mute" onclick="toggleMute()" title="Ativar/Desativar Som">
-                <span class="material-symbols-outlined" id="mute-icon">volume_up</span>
-            </button>
-            <div id="top-status">STATUS: <span class="active">ONLINE</span></div>
-        </div>
-    </div>
-
     <!-- TELA 01: LOBBY -->
     <main id="screen-lobby" class="screen">
         <div style="margin-bottom: 2rem; text-align: center;">
@@ -402,12 +379,6 @@
             }
         },
 
-        toggleMute: function() {
-            this.isMuted = !this.isMuted;
-            if (this.masterGain && this.ctx) this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.6, this.ctx.currentTime, 0.1);
-            return this.isMuted;
-        },
-
         chiado: function(dur, vol, freq) {
             const n = this.ctx.sampleRate * dur | 0, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0);
             for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
@@ -516,12 +487,6 @@
         }
     };
 
-    function toggleMute() {
-        const isMuted = Audio.toggleMute();
-        document.getElementById('mute-icon').innerText = isMuted ? 'volume_off' : 'volume_up';
-        document.getElementById('mute-icon').style.color = isMuted ? 'var(--danger-red)' : 'var(--text-muted)';
-    }
-
     /* =========================================
        LÓGICA DO JOGO E ANIMAÇÕES
        ========================================= */
@@ -564,7 +529,6 @@
         Audio.playTrack('lobby'); 
         const container = document.getElementById('players-input-container'); container.innerHTML = '';
         for (let i = 0; i < 3; i++) addPlayerInput();
-        document.getElementById('top-status').innerHTML = `STATUS: <span class="active">ONLINE</span>`;
         if (sceneAnimationId) cancelAnimationFrame(sceneAnimationId);
         if (victoryAnimationId) cancelAnimationFrame(victoryAnimationId);
         drawPixelScene(); 
@@ -680,7 +644,6 @@
     async function handleTimeout() {
         ocupado = true; fecharSugestoes(); const minha = versao;
         Audio.playSFX('sirene'); vibra([200, 80, 200]); Fx.pisca('#FF4D4D'); reanima(document.getElementById('app-container'), 'treme');
-        document.getElementById('top-status').innerHTML = `STATUS: <span class="error">CRÍTICO</span>`;
         await espera(850); if (minha !== versao) return;
         document.getElementById('app-container').classList.remove('treme');
         const buttons = gameState.players.filter(p => !p.inAbyss).map(p => ({ text: `[ ELIMINAR ${p.name} ]`, action: () => sendToAbyssAndRetry(p.id), isPrimary: false }));
@@ -899,7 +862,6 @@
         const sorteio = [...modifiersPool].sort(() => Math.random() - 0.5);
         gameState.players.filter(p => !p.inAbyss).forEach((p, i) => { p.curado = false; p.mod = sorteio[i % sorteio.length].toUpperCase(); });
         gameState.players.filter(p => p.inAbyss).forEach(p => { p.mod = 'SINAL PERDIDO'; });
-        document.getElementById('top-status').innerHTML = 'STATUS: <span class="active">ONLINE</span>';
         gameState.crystalAvailable = level >= 3 && level % 2 === 1;
         gameState.timeLeft = 60; updateTimerUI();
         renderDesafioScreen(level); goToScreen('screen-desafio');
@@ -929,7 +891,6 @@
         document.getElementById('app-container').classList.remove('treme');
         if (isVictory) {
             const vivos = gameState.players.filter(p => !p.inAbyss);
-            document.getElementById('top-status').innerHTML = 'STATUS: <span class="active">ONLINE</span>';
             document.getElementById('victory-survivors').innerText = `${dois(vivos.length)}/${dois(gameState.players.length)}`;
             document.getElementById('victory-time').innerText = `${dois(Math.floor(gameState.totalTimeSeconds / 60))}:${dois(gameState.totalTimeSeconds % 60)}`;
             const lista = document.getElementById('sobreviventes'); lista.innerHTML = vivos.map(p => `<span>${limpa(p.name)}</span>`).join('');
